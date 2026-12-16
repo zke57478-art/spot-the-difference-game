@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spot the Difference — Three Tiny Worlds</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  :root{
+    --ink:#22304a;--muted:#6b7a94;--paper:#fff8ec;--card:#ffffff;
+    --accent:#ff6b6b;--accent2:#4ecdc4;--gold:#ffc93c;--good:#2fbf71;
+    --shadow:0 10px 30px rgba(34,48,74,.14);
+  }
+  body{
+    font-family:"Trebuchet MS","Segoe UI",Verdana,system-ui,sans-serif;
+    background:
+      radial-gradient(900px 500px at 15% -10%,#ffe3ec 0,transparent 60%),
+      radial-gradient(900px 500px at 90% -10%,#d8f6f3 0,transparent 60%),
+      linear-gradient(180deg,#fdf6e9,#f3ecff);
+    color:var(--ink);min-height:100vh;padding:18px 14px 28px;
+  }
+  .wrap{max-width:1240px;margin:0 auto}
+  header{display:flex;flex-wrap:wrap;align-items:center;gap:14px;justify-content:space-between;margin-bottom:14px}
+  .title{display:flex;align-items:center;gap:12px}
+  .logo{width:52px;height:52px;border-radius:16px;background:linear-gradient(135deg,var(--accent),var(--gold));
+    display:grid;place-items:center;font-size:28px;box-shadow:var(--shadow);transform:rotate(-4deg)}
+  h1{font-size:30px;letter-spacing:.2px;line-height:1.05}
+  h1 .pop{color:var(--accent)}
+  .subtitle{color:var(--muted);font-size:14px;margin-top:3px}
+  .stats{display:flex;gap:10px;flex-wrap:wrap}
+  .stat{background:var(--card);border-radius:14px;box-shadow:var(--shadow);padding:8px 16px;text-align:center;min-width:92px}
+  .stat .label{font-size:11px;letter-spacing:1.4px;text-transform:uppercase;color:var(--muted)}
+  .stat .value{font-size:22px;font-weight:800;font-variant-numeric:tabular-nums}
+  .stat.warn .value{color:var(--accent)}
+  .toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:14px}
+  .levels{display:flex;gap:8px;flex-wrap:wrap}
+  .level-btn{border:2px solid transparent;background:#fff;border-radius:999px;padding:9px 18px;font:inherit;
+    font-weight:700;cursor:pointer;box-shadow:var(--shadow);color:var(--ink);transition:transform .12s,border-color .12s}
+  .level-btn:hover{transform:translateY(-1px)}
+  .level-btn.active{border-color:var(--accent);background:#fff0f0}
+  .level-btn .done{color:var(--good)}
+  .actions{display:flex;gap:8px;flex-wrap:wrap}
+  .btn{border:none;border-radius:999px;padding:10px 20px;font:inherit;font-weight:800;cursor:pointer;
+    box-shadow:var(--shadow);transition:transform .12s,filter .12s}
+  .btn:hover{transform:translateY(-1px);filter:brightness(1.04)}
+  .btn:active{transform:translateY(0)}
+  .btn-hint{background:linear-gradient(135deg,var(--gold),#ff9f43);color:#5a3b00}
+  .btn-ghost{background:#fff;color:var(--ink)}
+  .btn:disabled{opacity:.45;cursor:not-allowed;transform:none}
+  .progress-row{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+  .progress-track{flex:1;height:14px;background:#e9e2f4;border-radius:999px;overflow:hidden;box-shadow:inset 0 2px 4px rgba(34,48,74,.12)}
+  .progress-fill{height:100%;width:0%;border-radius:999px;background:linear-gradient(90deg,var(--accent2),var(--good));
+    transition:width .45s cubic-bezier(.2,.9,.3,1.2)}
+  .progress-text{font-weight:800;white-space:nowrap}
+  .board{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  @media(max-width:820px){.board{grid-template-columns:1fr}}
+  .panel{background:var(--card);border-radius:20px;box-shadow:var(--shadow);padding:12px;position:relative}
+  .panel h2{font-size:13px;letter-spacing:1.6px;text-transform:uppercase;color:var(--muted);text-align:center;padding:2px 0 10px}
+  .scene{border-radius:14px;overflow:hidden;line-height:0;cursor:crosshair;position:relative}
+  .scene svg{width:100%;height:auto;display:block}
+  .scene.shake{animation:shake .35s}
+  @keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+  .ring{fill:none;stroke:var(--good);stroke-width:5;stroke-linecap:round;
+    stroke-dasharray:6 7;filter:drop-shadow(0 2px 3px rgba(0,0,0,.35));animation:pop .35s cubic-bezier(.2,1.6,.4,1)}
+  @keyframes pop{from{transform:scale(.4);opacity:0}to{transform:scale(1);opacity:1}}
+  .ring{transform-origin:center;transform-box:fill-box}
+  .hint-ring{fill:none;stroke:var(--gold);stroke-width:6;stroke-dasharray:10 8;animation:pulse 0.7s ease-in-out 3}
+  @keyframes pulse{0%,100%{opacity:.25}50%{opacity:1}}
+  .miss-x{stroke:var(--accent);stroke-width:6;stroke-linecap:round;animation:fadeout .7s forwards}
+  @keyframes fadeout{to{opacity:0}}
+  .hotspot{fill:transparent;cursor:pointer}
+  .message{min-height:30px;text-align:center;font-weight:800;font-size:17px;margin-top:14px}
+  .message.good{color:var(--good)} .message.bad{color:var(--accent)}
+  .howto{text-align:center;color:var(--muted);font-size:14px;margin-top:4px}
+  .overlay{position:fixed;inset:0;background:rgba(34,48,74,.55);display:none;place-items:center;z-index:20;padding:16px}
+  .overlay.show{display:grid}
+  .modal{background:var(--paper);border-radius:26px;box-shadow:0 24px 60px rgba(0,0,0,.3);
+    padding:34px 40px;text-align:center;max-width:480px;width:100%;animation:pop .4s cubic-bezier(.2,1.6,.4,1)}
+  .modal .trophy{font-size:64px;line-height:1}
+  .modal h2{font-size:30px;margin:10px 0 4px}
+  .stars{font-size:38px;letter-spacing:6px;color:#ddd6c9;margin:6px 0}
+  .stars .on{color:var(--gold);text-shadow:0 2px 6px rgba(255,180,0,.5)}
+  .modal p{color:var(--muted);margin-bottom:18px;line-height:1.5}
+  .modal .row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+  .btn-primary{background:linear-gradient(135deg,var(--accent),#ff9f43);color:#fff}
+  .confetti{position:fixed;top:-14px;width:10px;height:16px;z-index:30;pointer-events:none;border-radius:2px}
+  footer{text-align:center;color:var(--muted);font-size:13px;margin-top:18px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="title">
+      <div class="logo" aria-hidden="true">🔍</div>
+      <div>
+        <h1>Spot the <span class="pop">Difference</span></h1>
+        <div class="subtitle">Three tiny worlds · find every sneaky change</div>
+      </div>
+    </div>
+    <div class="stats">
+      <div class="stat"><div class="label">Score</div><div class="value" id="score">0</div></div>
+      <div class="stat"><div class="label">Time</div><div class="value" id="timer">0:00</div></div>
+      <div class="stat" id="mistakeStat"><div class="label">Mistakes</div><div class="value" id="mistakes">0</div></div>
+      <div class="stat"><div class="label">Hints</div><div class="value" id="hints">3</div></div>
+    </div>
+  </header>
+
+  <div class="toolbar">
+    <div class="levels" id="levelBtns"></div>
+    <div class="actions">
+      <button class="btn btn-hint" id="hintBtn">💡 Hint (−50)</button>
+      <button class="btn btn-ghost" id="soundBtn">🔊 Sound on</button>
+      <button class="btn btn-ghost" id="restartBtn">↺ Restart level</button>
+    </div>
+  </div>
+
+  <div class="progress-row">
+    <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+    <div class="progress-text" id="progressText">0 / 5 found</div>
+  </div>
+
+  <div class="board">
+    <div class="panel"><h2>Original</h2><div class="scene" id="sceneA"></div></div>
+    <div class="panel"><h2>Changed</h2><div class="scene" id="sceneB"></div></div>
+  </div>
+
+  <div class="message" id="message">Click a difference in either picture!</div>
+  <div class="howto">Correct finds score 100 pts · wrong clicks cost 25 pts · finish fast for a time bonus</div>
+  <footer>Drawn entirely with inline SVG · works offline · no downloads, just your eyes 👀</footer>
+</div>
+
+<div class="overlay" id="overlay">
+  <div class="modal">
+    <div class="trophy" id="modalEmoji">🏆</div>
+    <h2 id="modalTitle">Level complete!</h2>
+    <div class="stars" id="modalStars"></div>
+    <p id="modalText"></p>
+    <div class="row">
+      <button class="btn btn-ghost" id="replayBtn">↺ Replay</button>
+      <button class="btn btn-primary" id="nextBtn">Next level →</button>
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ---------- tiny SVG helpers ---------- */
+const S = {
+  cloud:(x,y,s=1,c="#ffffff")=>`<g transform="translate(${x},${y}) scale(${s})" fill="${c}" opacity=".95">
+    <ellipse cx="0" cy="0" rx="34" ry="17"/><ellipse cx="-24" cy="5" rx="22" ry="13"/><ellipse cx="24" cy="5" rx="24" ry="14"/></g>`,
+  sun:(x,y,r,c="#ffd93d")=>`<g><circle cx="${x}" cy="${y}" r="${r+12}" fill="${c}" opacity=".3"/>
+    <circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/>
+    <circle cx="${x-r*.35}" cy="${y-r*.15}" r="${r*.11}" fill="#8a5a00"/>
+    <circle cx="${x+r*.35}" cy="${y-r*.15}" r="${r*.11}" fill="#8a5a00"/>
+    <path d="M ${x-r*.4} ${y+r*.3} Q ${x} ${y+r*.65} ${x+r*.4} ${y+r*.3}" stroke="#8a5a00" stroke-width="3" fill="none" stroke-linecap="round"/></g>`,
+  tree:(x,y,s=1,apples=3)=>{let a="";const pos=[[-22,-58],[18,-70],[0,-38],[-34,-30],[30,-34]];
+    for(let i=0;i<apples;i++)a+=`<circle cx="${pos[i][0]}" cy="${pos[i][1]}" r="6" fill="#ff4757"/>`;
+    return `<g transform="translate(${x},${y}) scale(${s})">
+    <rect x="-7" y="-34" width="14" height="40" rx="5" fill="#8d5a2b"/>
+    <circle cx="0" cy="-62" r="38" fill="#3fae5a"/><circle cx="-30" cy="-42" r="26" fill="#35a04f"/>
+    <circle cx="30" cy="-42" r="26" fill="#46bc63"/>${a}</g>`;},
+  flower:(x,y,c)=>`<g transform="translate(${x},${y})"><rect x="-2" y="0" width="4" height="16" fill="#2e9e4f"/>
+    ${[0,72,144,216,288].map(a=>`<circle cx="${(9*Math.cos(a*Math.PI/180)).toFixed(1)}" cy="${(9*Math.sin(a*Math.PI/180)-4).toFixed(1)}" r="6" fill="${c}"/>`).join("")}
+    <circle cx="0" cy="-4" r="5" fill="#ffd93d"/></g>`,
+  bird:(x,y,c="#4a6fa5")=>`<path d="M ${x-14} ${y} Q ${x-5} ${y-10} ${x} ${y} Q ${x+5} ${y-10} ${x+14} ${y}"
+    stroke="${c}" stroke-width="3.5" fill="none" stroke-linecap="round"/>`,
+  star:(x,y,r,c="#ffe66d")=>{let p="";for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,rr=i%2?r*.45:r;
+    p+=`${(x+rr*Math.cos(a)).toFixed(1)},${(y+rr*Math.sin(a)).toFixed(1)} `;}
+    return `<polygon points="${p}" fill="${c}"/>`;},
+};
+
+/* ---------- scenes: fn(v) v=0 original, v=1 changed ---------- */
+function parkScene(v){
+  return `
+  <rect width="600" height="420" fill="#aee3ff"/>
+  <rect y="300" width="600" height="120" fill="#7ed37e"/>
+  <ellipse cx="300" cy="420" rx="380" ry="70" fill="#6cc76c"/>
+  ${S.sun(78,72,34, v? "#ffb03a":"#ffd93d")}
+  ${S.cloud(240,62)}${S.cloud(452,48,.8)}${v?"":S.cloud(540,105,.62)}
+  ${S.bird(330,110)}${S.bird(385,88)}${v?S.bird(300,140,"#e2607a"):""}
+  <path d="M0 318 Q 150 298 320 314 T 600 308 V420 H0 Z" fill="#8fe08f"/>
+  ${S.tree(96,318,1.15, v?2:5)}
+  ${S.tree(508,322,.95,3)}
+  <g><rect x="196" y="330" width="208" height="62" rx="8" fill="#ffffff"/>
+     ${[0,1,2,3].map(i=>`<rect x="${196+i*52}" y="330" width="26" height="62" fill="${v&&i===2?"#4ecdc4":"#ff6b6b"}"/>`).join("")}
+     <rect x="196" y="352" width="208" height="14" fill="#ff6b6b" opacity=".55"/></g>
+  <g transform="translate(258,318)"><rect x="-26" y="-6" width="52" height="30" rx="6" fill="#c98a4b"/>
+     <path d="M-26 -6 Q0 -34 26 -6" stroke="#a96f35" stroke-width="6" fill="none"/>
+     <rect x="-26" y="4" width="52" height="7" fill="#a96f35"/></g>
+  <g transform="translate(348,326)"><circle r="17" fill="#fff"/><circle r="12" fill="#ffe9c9"/>
+     <circle cx="-5" cy="-4" r="4" fill="#ff4757"/><circle cx="6" cy="3" r="4" fill="#ff4757"/><circle cx="2" cy="-8" r="3.5" fill="#2fbf71"/></g>
+  ${v?`<g transform="translate(452,300)"><path d="M0 0 Q6 26 -2 44" stroke="#888" stroke-width="2" fill="none"/>
+     <ellipse cy="-24" rx="19" ry="24" fill="#a55eea"/><path d="M-6 -2 L6 -2 L0 6 Z" fill="#8854d0"/></g>`:""}
+  <g transform="translate(150,368)"><ellipse rx="24" ry="14" fill="#ffffff"/><circle cx="20" cy="-12" r="11" fill="#ffffff"/>
+     <path d="M29 -12 L42 -8 L29 -4 Z" fill="#ff9f43"/><circle cx="23" cy="-14" r="2.4" fill="#22304a"/>
+     <path d="M-22 -4 Q-34 -16 -28 -2 Q-34 6 -20 6" fill="#eef3f8"/></g>
+  ${v?"":`<g transform="translate(438,382) scale(-.8,.8)"><ellipse rx="24" ry="14" fill="#fff7d6"/>
+     <circle cx="20" cy="-12" r="11" fill="#fff7d6"/><path d="M29 -12 L42 -8 L29 -4 Z" fill="#ff9f43"/>
+     <circle cx="23" cy="-14" r="2.4" fill="#22304a"/></g>`}
+  <g transform="translate(${v?330:300},${v?128:150}) rotate(${v?-14:10})">
+     <path d="M0 -34 L26 0 L0 40 L-26 0 Z" fill="${v?"#4ecdc4":"#ff6b6b"}"/>
+     <path d="M0 -34 L26 0 L0 0 Z" fill="#ffd93d"/><path d="M0 40 L-26 0 L0 0 Z" fill="#54a0ff"/>
+     <path d="M0 40 Q -8 66 4 84 Q 14 100 2 116" stroke="#5a6b85" stroke-width="2.5" fill="none"/>
+     ${[58,80,102].map(y=>`<path d="M-8 ${y} L10 ${y+6} L-2 ${y+12} Z" fill="#ff9f43"/>`).join("")}</g>
+  ${S.flower(60,392,"#ff8fab")}${S.flower(120,404,"#a55eea")}${S.flower(520,398, v?"#ff4757":"#54a0ff")}
+  ${S.flower(566,378,"#ff8fab")}${S.flower(180,398,"#ffd93d")}`;
+}
+function beachScene(v){
+  const stripes=v?["#4ecdc4","#ffffff","#4ecdc4","#ffffff","#4ecdc4"]:["#ff6b6b","#ffffff","#ff6b6b","#ffffff","#ff6b6b"];
+  return `
+  <rect width="600" height="420" fill="#bdeaff"/>
+  ${S.sun(528,66,32)}${S.cloud(120,56)}${S.cloud(320,42,.75)}
+  <rect y="196" width="600" height="104" fill="#3fb6d9"/>
+  ${[222,248,276].map((y,i)=>`<path d="M0 ${y} Q 75 ${y-12} 150 ${y} T 300 ${y} T 450 ${y} T 600 ${y}"
+     stroke="#ffffff" stroke-width="5" fill="none" opacity="${.85-i*.18}" stroke-linecap="round"/>`).join("")}
+  <path d="M0 292 Q 200 272 600 296 V420 H0 Z" fill="#ffe3a3"/>
+  <path d="M0 292 Q 200 272 600 296" stroke="#ffffff" stroke-width="7" fill="none" opacity=".8"/>
+  <g transform="translate(${v?150:118},${v?150:168})">
+     <path d="M-52 14 L52 14 L34 40 L-34 40 Z" fill="#e2607a"/>
+     <rect x="-3" y="-58" width="6" height="74" fill="#8d5a2b"/>
+     <path d="M3 -58 L3 -6 L46 -6 Z" fill="#ffffff"/>
+     <path d="M-3 -48 L-3 -6 L-36 -6 Z" fill="${v?"#ffd93d":"#4ecdc4"}"/>
+     ${v?"":`<path d="M3 -58 L34 -50 L3 -42 Z" fill="#ff4757"/>`}</g>
+  <g transform="translate(330,318)"><rect x="-4" y="-96" width="8" height="104" rx="4" fill="#b07a45" transform="rotate(7)"/>
+     ${stripes.map((c,i)=>`<path d="M0 -150 L${-118+i*47} ${-78-Math.abs(i-2)*-8} A 128 128 0 0 1 ${-71+i*47} ${-86-Math.abs(i-1)*-6} Z" fill="${c}"/>`).join("")}
+     <circle cy="-152" r="7" fill="#ff4757"/></g>
+  <g transform="translate(238,362)"><rect x="-58" y="-16" width="116" height="34" rx="8" fill="${v?"#a55eea":"#54a0ff"}"/>
+     ${[-38,-13,13,38].map(x=>`<rect x="${x}" y="-16" width="11" height="34" fill="#ffffff" opacity=".75"/>`).join("")}</g>
+  <g transform="translate(452,356)"><path d="M-26 -26 L26 -26 L18 26 L-18 26 Z" fill="#ff9f43"/>
+     <rect x="-30" y="-34" width="60" height="12" rx="5" fill="#ff7f2a"/>
+     <path d="M-26 -26 Q0 -52 26 -26" stroke="#d96c1e" stroke-width="5" fill="none"/></g>
+  ${v?`<g transform="translate(512,318)"><rect x="-4" y="-34" width="8" height="40" rx="4" fill="#54a0ff"/>
+     <path d="M-20 -34 L20 -34 L12 -52 L-12 -52 Z" fill="#54a0ff"/></g>`:""}
+  <g transform="translate(96,352)"><circle r="27" fill="#ffffff"/>
+     <path d="M0 -27 A27 27 0 0 1 24 12 L0 0 Z" fill="#ff4757"/>
+     <path d="M0 -27 A27 27 0 0 0 -24 12 L0 0 Z" fill="#ffd93d"/>
+     <path d="M-24 12 A27 27 0 0 0 24 12 L0 0 Z" fill="#4ecdc4"/></g>
+  ${v?"":`<g transform="translate(548,392)"><path d="M0 -16 L5 -5 L17 -5 L8 3 L11 15 L0 8 L-11 15 L-8 3 L-17 -5 L-5 -5 Z" fill="#ff9f43"/></g>`}
+  <g transform="translate(392,392)"><ellipse rx="20" ry="11" fill="#ff8fab"/>
+     ${[-12,-4,4,12].map(x=>`<path d="M${x} -9 Q ${x+3} 0 ${x} 9" stroke="#e2607a" stroke-width="3" fill="none"/>`).join("")}</g>
+  <g transform="translate(180,262)"><ellipse rx="17" ry="10" fill="#ffffff"/><circle cx="15" cy="-9" r="8" fill="#ffffff"/>
+     <path d="M22 -9 L34 -6 L22 -3 Z" fill="#ff9f43"/><circle cx="17" cy="-11" r="2" fill="#22304a"/>
+     <path d="M-6 -4 Q4 -16 12 -6 Q2 2 -6 -4" fill="#dfe9f2"/></g>
+  ${S.bird(210,96)}${S.bird(262,76)}${v?S.bird(160,120,"#e2607a"):""}`;
+}
+function spaceScene(v){
+  let stars="";const pts=[[40,40],[120,90],[200,36],[290,70],[380,30],[470,84],[555,44],[70,160],[520,150],[250,120],[420,120],[160,200],[560,220],[36,250]];
+  pts.forEach((p,i)=>{ if(v&&i===5)return; stars+=S.star(p[0],p[1], i%3?6:9, i%4?"#ffe66d":"#aee3ff"); });
+  return `
+  <rect width="600" height="420" fill="#141b3d"/>
+  <rect width="600" height="420" fill="#1d2757" opacity=".55"/>
+  ${stars}
+  <g transform="translate(492,86)"><circle r="42" fill="${v?"#ff8fab":"#c39bff"}"/>
+     <path d="M-42 6 Q0 22 42 2 L42 14 Q0 34 -42 18 Z" fill="#ffffff" opacity=".28"/>
+     <ellipse rx="72" ry="17" fill="none" stroke="#ffd93d" stroke-width="8" transform="rotate(-14)"/>
+     <circle cx="-14" cy="-16" r="8" fill="#ffffff" opacity=".35"/></g>
+  <g transform="translate(96,84)"><circle r="30" fill="#e8ecf5"/>
+     <circle cx="-10" cy="-6" r="7" fill="#c6cede"/><circle cx="12" cy="10" r="5" fill="#c6cede"/>
+     <circle cx="8" cy="-16" r="4" fill="#d5dcea"/>
+     ${v?"":`<path d="M-4 -30 L-4 -52 L22 -44 L-4 -36" fill="#ff4757"/><rect x="-6" y="-54" width="4" height="26" fill="#c6cede"/>`}</g>
+  <path d="M0 356 Q 160 322 330 348 T 600 340 V420 H0 Z" fill="#8d7fb8"/>
+  <path d="M0 380 Q 220 352 600 376 V420 H0 Z" fill="#7768a3"/>
+  ${[[90,382,26],[250,398,18],[470,388,30],[560,404,16]].map(c=>
+    `<ellipse cx="${c[0]}" cy="${c[1]}" rx="${c[2]}" ry="${c[2]*.34}" fill="#66578f"/>`).join("")}
+  <g transform="translate(300,208) rotate(${v?9:-6})">
+     <path d="M0 -118 Q 40 -66 38 6 L-38 6 Q-40 -66 0 -118Z" fill="#f2f5fa"/>
+     <path d="M0 -118 Q 24 -88 32 -52 L-32 -52 Q-24 -88 0 -118Z" fill="#ff6b6b"/>
+     <circle cy="-22" r="21" fill="#54a0ff"/><circle cy="-22" r="21" fill="none" stroke="#c6cede" stroke-width="6"/>
+     <circle cx="-7" cy="-29" r="6" fill="#cdeaff"/>
+     <path d="M-38 -6 Q-74 26 -70 62 L-36 40 Z" fill="#ff6b6b"/>
+     <path d="M38 -6 Q74 26 70 62 L36 40 Z" fill="#ff6b6b"/>
+     <rect x="-24" y="4" width="48" height="16" rx="6" fill="#c6cede"/>
+     <path d="M0 20 Q ${v?30:18} 62 0 ${v?118:92} Q ${v?-30:-18} 62 0 20" fill="#ff9f43"/>
+     <path d="M0 26 Q 12 58 0 ${v?88:70} Q-12 58 0 26" fill="#ffd93d"/></g>
+  <g transform="translate(132,300)">
+     <rect x="-26" y="-6" width="52" height="56" rx="16" fill="#ffffff"/>
+     <circle cy="-34" r="27" fill="#dff3ff"/><circle cy="-34" r="27" fill="none" stroke="#ffffff" stroke-width="7"/>
+     <circle cx="-9" cy="-38" r="4" fill="#22304a"/><circle cx="10" cy="-38" r="4" fill="#22304a"/>
+     <path d="M-9 -24 Q0 -17 10 -24" stroke="#22304a" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+     <rect x="-15" y="8" width="30" height="22" rx="5" fill="${v?"#2fbf71":"#ff4757"}"/>
+     <path d="M-26 8 Q-52 -8 -48 -34" stroke="#ffffff" stroke-width="13" fill="none" stroke-linecap="round"/>
+     <path d="M26 8 Q${v?54:48} ${v?-26:22} ${v?44:52} ${v?-44:34}" stroke="#ffffff" stroke-width="13" fill="none" stroke-linecap="round"/>
+     <rect x="-24" y="48" width="17" height="26" rx="7" fill="#dfe9f2"/><rect x="8" y="48" width="17" height="26" rx="7" fill="#dfe9f2"/></g>
+  <g transform="translate(468,306)">
+     <ellipse rx="46" ry="17" fill="#54a0ff"/><path d="M-28 -8 A30 24 0 0 1 28 -8 Z" fill="#aee3ff"/>
+     ${[-30,-10,10,30].map((x,i)=>`<circle cx="${x}" cy="8" r="5.5" fill="${v&&i===1?"#2fbf71":"#ffd93d"}"/>`).join("")}
+     <circle cx="0" cy="-24" r="9" fill="#7ed37e"/><circle cx="-3" cy="-26" r="2" fill="#22304a"/><circle cx="4" cy="-26" r="2" fill="#22304a"/></g>
+  ${v?`<g transform="translate(196,120)"><circle r="13" fill="#ff9f43"/><circle cx="-4" cy="-3" r="3.5" fill="#e07f24"/>
+     <circle cx="6" cy="5" r="2.6" fill="#e07f24"/></g>`:""}`;
+}
+
+const LEVELS=[
+ {name:"🌳 Park Picnic", par:90, scene:parkScene, diffs:[
+   {x:78,y:72,r:46,label:"the sun changed colour"},
+   {x:540,y:105,r:40,label:"a cloud vanished"},
+   {x:96,y:256,r:52,label:"apples went missing from the tree"},
+   {x:330,y:282,r:34,label:"a picnic stripe changed colour"},
+   {x:452,y:272,r:36,label:"a balloon appeared"},
+   {x:438,y:382,r:38,label:"a duckling disappeared"},
+   {x:315,y:139,r:48,label:"the kite moved and changed colour"},
+ ]},
+ {name:"🏖️ Beach Day", par:105, scene:beachScene, diffs:[
+   {x:134,y:159,r:62,label:"the sailboat moved"},
+   {x:330,y:238,r:86,label:"the umbrella changed colour"},
+   {x:238,y:362,r:62,label:"the towel changed colour"},
+   {x:512,y:292,r:40,label:"a spade appeared"},
+   {x:548,y:392,r:30,label:"the starfish vanished"},
+   {x:186,y:86,r:44,label:"an extra bird flew in"},
+ ]},
+ {name:"🚀 Space Trip", par:120, scene:spaceScene, diffs:[
+   {x:492,y:86,r:76,label:"the planet changed colour"},
+   {x:104,y:44,r:36,label:"the moon flag disappeared"},
+   {x:300,y:300,r:44,label:"the rocket flame grew"},
+   {x:132,y:300,r:66,label:"the astronaut's chest light changed"},
+   {x:458,y:314,r:30,label:"a UFO light turned green"},
+   {x:196,y:120,r:30,label:"a small orange planet appeared"},
+   {x:470,y:84,r:26,label:"a star went out"},
+ ]},
+];
+/* park level promises 5 in UI defaults; real count comes from diffs length */
+
+/* ---------- game state ---------- */
+let levelIdx=0, found=new Set(), score=0, mistakes=0, hintsLeft=3, seconds=0,
+    timerId=null, playing=false, soundOn=true, completed=new Set(), levelStartScore=0;
+const $=id=>document.getElementById(id);
+const PRAISE=["Nice eye! 👏","Got it! ✨","Sharp! 🎯","Yes! That's one.","Well spotted! 🌟","Boom! 💥"];
+const OOPS=["Not there — keep looking!","Nope, that bit is identical.","Ouch! −25 pts","Hmm, try another spot."];
+
+let audioCtx=null;
+function beep(freq,dur=.12,type="sine",gain=.12){
+  if(!soundOn)return;
+  try{
+    audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();
+    const o=audioCtx.createOscillator(),g=audioCtx.createGain();
+    o.type=type;o.frequency.value=freq;g.gain.setValueAtTime(gain,audioCtx.currentTime);
+    g.gain.exponentialRampToValueAtTime(.001,audioCtx.currentTime+dur);
+    o.connect(g).connect(audioCtx.destination);o.start();o.stop(audioCtx.currentTime+dur);
+  }catch(e){}
+}
+const sfx={
+  good(){beep(660,.1);setTimeout(()=>beep(880,.14),80);},
+  bad(){beep(180,.18,"square",.06);},
+  hint(){beep(520,.1);setTimeout(()=>beep(780,.12),90);},
+  win(){[523,659,784,1047].forEach((f,i)=>setTimeout(()=>beep(f,.22),i*130));}
+};
+
+function fmt(s){return Math.floor(s/60)+":"+String(s%60).padStart(2,"0");}
+function setMessage(txt,cls=""){const m=$("message");m.textContent=txt;m.className="message "+cls;}
+
+function renderLevelButtons(){
+  $("levelBtns").innerHTML=LEVELS.map((l,i)=>
+    `<button class="level-btn ${i===levelIdx?"active":""}" data-level="${i}">${l.name}${completed.has(i)?' <span class="done">✓</span>':""}</button>`).join("");
+  document.querySelectorAll(".level-btn").forEach(b=>b.onclick=()=>startLevel(+b.dataset.level,true));
+}
+function sceneSVG(v){
+  const lvl=LEVELS[levelIdx];
+  const hotspots=lvl.diffs.map((d,i)=>found.has(i)?"":
+    `<circle class="hotspot" data-diff="${i}" cx="${d.x}" cy="${d.y}" r="${d.r}"/>`).join("");
+  const rings=[...found].map(i=>{const d=lvl.diffs[i];
+    return `<circle class="ring" cx="${d.x}" cy="${d.y}" r="${Math.min(d.r,44)}"/>`;}).join("");
+  return `<svg viewBox="0 0 600 420" role="img" aria-label="${lvl.name} scene">${lvl.scene(v)}${rings}${hotspots}</svg>`;
+}
+function renderScenes(){
+  $("sceneA").innerHTML=sceneSVG(0);
+  $("sceneB").innerHTML=sceneSVG(1);
+  document.querySelectorAll(".hotspot").forEach(h=>{
+    h.addEventListener("click",e=>{e.stopPropagation();onFound(+h.dataset.diff);});
+  });
+  const total=LEVELS[levelIdx].diffs.length;
+  $("progressFill").style.width=(found.size/total*100)+"%";
+  $("progressText").textContent=`${found.size} / ${total} found`;
+}
+function renderStats(){
+  $("score").textContent=score;
+  $("timer").textContent=fmt(seconds);
+  $("mistakes").textContent=mistakes;
+  $("hints").textContent=hintsLeft;
+  $("mistakeStat").classList.toggle("warn",mistakes>=5);
+  $("hintBtn").disabled=hintsLeft<=0||!playing;
+}
+function startLevel(i,resetScore){
+  levelIdx=i;found=new Set();mistakes=0;hintsLeft=3;seconds=0;playing=true;
+  if(resetScore){score=0;levelStartScore=0;}
+  clearInterval(timerId);
+  timerId=setInterval(()=>{if(playing){seconds++;$("timer").textContent=fmt(seconds);}},1000);
+  $("overlay").classList.remove("show");
+  renderLevelButtons();renderScenes();renderStats();
+  setMessage(`${LEVELS[i].name}: find ${LEVELS[i].diffs.length} differences!`);
+}
+function onFound(i){
+  if(!playing||found.has(i))return;
+  found.add(i);score+=100;sfx.good();
+  renderScenes();renderStats();
+  const left=LEVELS[levelIdx].diffs.length-found.size;
+  if(left===0){winLevel();}
+  else setMessage(`${PRAISE[Math.floor(Math.random()*PRAISE.length)]} ${left} to go…`,"good");
+}
+function onMiss(evt,sceneEl){
+  if(!playing)return;
+  mistakes++;score=Math.max(0,score-25);sfx.bad();renderStats();
+  sceneEl.classList.remove("shake");void sceneEl.offsetWidth;sceneEl.classList.add("shake");
+  setMessage(OOPS[Math.floor(Math.random()*OOPS.length)],"bad");
+  const svg=sceneEl.querySelector("svg"),rect=svg.getBoundingClientRect();
+  const x=(evt.clientX-rect.left)/rect.width*600, y=(evt.clientY-rect.top)/rect.height*420;
+  const g=document.createElementNS("http://www.w3.org/2000/svg","g");
+  g.innerHTML=`<path class="miss-x" d="M ${x-13} ${y-13} L ${x+13} ${y+13} M ${x+13} ${y-13} L ${x-13} ${y+13}"/>`;
+  svg.appendChild(g);setTimeout(()=>g.remove(),750);
+}
+["sceneA","sceneB"].forEach(id=>$(id).addEventListener("click",e=>onMiss(e,$(id))));
+
+$("hintBtn").onclick=()=>{
+  if(!playing||hintsLeft<=0)return;
+  const remaining=LEVELS[levelIdx].diffs.map((d,i)=>i).filter(i=>!found.has(i));
+  if(!remaining.length)return;
+  hintsLeft--;score=Math.max(0,score-50);sfx.hint();renderStats();
+  const d=LEVELS[levelIdx].diffs[remaining[Math.floor(Math.random()*remaining.length)]];
+  document.querySelectorAll(".scene svg").forEach(svg=>{
+    const c=document.createElementNS("http://www.w3.org/2000/svg","circle");
+    c.setAttribute("class","hint-ring");c.setAttribute("cx",d.x);c.setAttribute("cy",d.y);
+    c.setAttribute("r",Math.min(d.r,44));svg.appendChild(c);setTimeout(()=>c.remove(),2200);
+  });
+  setMessage("Hint: look inside the golden ring! 💡");
+};
+$("restartBtn").onclick=()=>{score=levelStartScore;startLevel(levelIdx,false);};
+$("soundBtn").onclick=e=>{soundOn=!soundOn;e.target.textContent=soundOn?"🔊 Sound on":"🔇 Sound off";};
+
+function confetti(){
+  const colors=["#ff6b6b","#4ecdc4","#ffc93c","#a55eea","#54a0ff","#2fbf71"];
+  for(let i=0;i<70;i++){
+    const el=document.createElement("div");el.className="confetti";
+    el.style.left=Math.random()*100+"vw";
+    el.style.background=colors[i%colors.length];
+    el.style.transform=`rotate(${Math.random()*360}deg)`;
+    document.body.appendChild(el);
+    el.animate([
+      {transform:`translateY(0) rotate(0deg)`,opacity:1},
+      {transform:`translateY(105vh) rotate(${540+Math.random()*540}deg)`,opacity:.7}
+    ],{duration:2200+Math.random()*1600,easing:"cubic-bezier(.2,.7,.4,1)"}).onfinish=()=>el.remove();
+  }
+}
+function winLevel(){
+  playing=false;clearInterval(timerId);completed.add(levelIdx);
+  const lvl=LEVELS[levelIdx];
+  const timeBonus=Math.max(0,(lvl.par-seconds))*2;
+  score+=timeBonus;renderStats();renderLevelButtons();sfx.win();confetti();
+  const stars=(mistakes<=2&&hintsLeft>=2)?3:(mistakes<=5)?2:1;
+  $("modalStars").innerHTML=[1,2,3].map(i=>`<span class="${i<=stars?"on":""}">★</span>`).join("");
+  const last=levelIdx===LEVELS.length-1;
+  $("modalEmoji").textContent=last?"👑":"🏆";
+  $("modalTitle").textContent=last?"You beat all three worlds!":"Level complete!";
+  $("modalText").innerHTML=
+    `You found all ${lvl.diffs.length} differences in <b>${fmt(seconds)}</b> with ${mistakes} mistake${mistakes===1?"":"s"}.<br>`+
+    (timeBonus?`Speed bonus: <b>+${timeBonus} pts</b> · `:"")+`Total score: <b>${score} pts</b>`+
+    (last?"<br>Replay any world to chase a perfect, hint-free run!":"");
+  $("nextBtn").textContent=last?"↺ Play again from Level 1":"Next level →";
+  setTimeout(()=>$("overlay").classList.add("show"),650);
+  setMessage("🎉 All differences found!","good");
+}
+$("replayBtn").onclick=()=>{score=levelStartScore;startLevel(levelIdx,false);};
+$("nextBtn").onclick=()=>{
+  levelStartScore=score;
+  startLevel(levelIdx===LEVELS.length-1?0:levelIdx+1,false);
+  if(levelIdx===0)levelStartScore=0;
+};
+
+/* deep-link for screenshots / sharing: ?level=2 */
+const q=new URLSearchParams(location.search);
+const startAt=Math.min(LEVELS.length-1,Math.max(0,(parseInt(q.get("level")||"1",10)||1)-1));
+startLevel(startAt,true);
+</script>
+</body>
+</html>
